@@ -39,3 +39,6 @@ PAQUETE_LAB13/
 **/respaldo_lab13_*/
 **/RESPALDOS*/
 **/Thumbs.db
+
+# Lab 15: clave local aleatoria de Django (no publicar)
+**/.django-secret

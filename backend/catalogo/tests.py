@@ -1,8 +1,14 @@
 from django.test import TestCase
+from django.contrib.auth import get_user_model
+from rest_framework_simplejwt.tokens import AccessToken
 from django.urls import reverse
 from .models import Categoria, Producto
 
 class CatalogoAPITests(TestCase):
+    def setUp(self):
+        user = get_user_model().objects.create_user(username='catalogo_test')
+        self.client.defaults['HTTP_AUTHORIZATION'] = 'Bearer ' + str(AccessToken.for_user(user))
+
     @classmethod
     def setUpTestData(cls):
         cls.cat = Categoria.objects.create(nombre='Audio', slug='audio')
