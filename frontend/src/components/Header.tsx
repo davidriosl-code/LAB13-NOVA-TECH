@@ -14,13 +14,15 @@ export function Header() {
         <nav className="hidden items-center gap-8 text-sm font-medium text-zinc-600 md:flex" aria-label="Navegación principal">
           <a href="#inicio" className="hover:text-violet-600">Inicio</a>
           <a href="#catalogo" className="hover:text-violet-600">Productos</a>
-          <a href="#beneficios" className="hover:text-violet-600">Nosotros</a>
+          <a href="#ofertas" className="hover:text-violet-600">Ofertas</a>
+          <a href="#recomendados" className="hover:text-violet-600">Recomendados</a>
         </nav>
         <div className="flex items-center gap-3">
           <span className="hidden items-center gap-2 text-xs font-semibold text-zinc-500 sm:flex"><Headphones className="size-4 text-violet-600"/> Atención en Arequipa</span>
           <Button className="rounded-full bg-zinc-950 px-5 hover:bg-violet-700" onClick={() => document.getElementById("catalogo")?.scrollIntoView({ behavior: "smooth" })}>Explorar <ArrowUpRight className="ml-1 size-4"/></Button>
         </div>
       </div>
+      <nav aria-label="Navegación móvil" className="flex justify-center gap-5 border-t border-zinc-100 px-3 py-2 text-xs font-semibold text-zinc-600 md:hidden"><a href="#catalogo">Productos</a><a href="#ofertas">Ofertas</a><a href="#recomendados">Recomendados</a></nav>
     </header>
   )
 }

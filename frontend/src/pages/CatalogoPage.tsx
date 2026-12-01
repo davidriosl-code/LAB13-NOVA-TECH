@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Header } from "@/components/Header"
 import { ProductList } from "@/components/ProductList"
 import { CategoryFilter } from "@/components/CategoryFilter"
-import { obtenerCategorias, obtenerProductos } from "@/services/catalogo"
+import { obtenerCategorias, obtenerProductos, obtenerRecomendaciones } from "@/services/catalogo"
 import type { Categoria, Producto } from "@/types/catalogo"
 
 export function CatalogoPage() {
@@ -18,6 +18,24 @@ export function CatalogoPage() {
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState("")
   const [reintento, setReintento] = useState(0)
+  const [recomendados, setRecomendados] = useState<Producto[]>([])
+  const [errorRecomendaciones, setErrorRecomendaciones] = useState(false)
+  const [cargandoRecomendaciones, setCargandoRecomendaciones] = useState(true)
+  const [soloOfertas, setSoloOfertas] = useState(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setRecomendados([])
+    setCargandoRecomendaciones(true)
+    setErrorRecomendaciones(false)
+    obtenerRecomendaciones(categoriaActiva, controller.signal)
+      .then(datos => { if (!controller.signal.aborted) setRecomendados(datos) })
+      .catch(() => { if (!controller.signal.aborted) setErrorRecomendaciones(true) })
+      .finally(() => { if (!controller.signal.aborted) setCargandoRecomendaciones(false) })
+    return () => controller.abort()
+  }, [categoriaActiva, reintento])
+
+  const ofertas = useMemo(() => productos.filter(p => p.descuento > 0 && p.cantidad_disponible > 0).sort((a, b) => b.descuento - a.descuento), [productos])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -45,14 +63,15 @@ export function CatalogoPage() {
   const visibles = useMemo(() => {
     const texto = busqueda.trim().toLocaleLowerCase("es-PE")
     const encontrados = productos.filter(p =>
+      (!soloOfertas || (p.descuento > 0 && p.cantidad_disponible > 0)) &&
       (categoriaActiva === null || p.categoria === categoriaActiva) &&
       (p.nombre.toLocaleLowerCase("es-PE").includes(texto) || p.descripcion.toLocaleLowerCase("es-PE").includes(texto))
     )
-    if (orden === "precio-asc") encontrados.sort((a, b) => Number(a.precio) - Number(b.precio))
-    if (orden === "precio-desc") encontrados.sort((a, b) => Number(b.precio) - Number(a.precio))
+    if (orden === "precio-asc") encontrados.sort((a, b) => Number(a.precio_final) - Number(b.precio_final))
+    if (orden === "precio-desc") encontrados.sort((a, b) => Number(b.precio_final) - Number(a.precio_final))
     if (orden === "nombre") encontrados.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))
     return encontrados
-  }, [productos, categoriaActiva, busqueda, orden])
+  }, [productos, categoriaActiva, busqueda, orden, soloOfertas])
 
   return (
     <div id="inicio" className="min-h-screen bg-white text-zinc-950">
@@ -71,8 +90,8 @@ export function CatalogoPage() {
                 <span className="flex items-center gap-2 text-sm text-zinc-400"><BadgeCheck className="size-4 text-emerald-400"/> Catálogo actualizado</span>
               </div>
               <div className="mt-12 flex gap-10 border-t border-white/10 pt-7">
-                <div><p className="text-2xl font-black">{productos.length || "12"}+</p><p className="text-xs text-zinc-400">Productos</p></div>
-                <div><p className="text-2xl font-black">{categorias.length || "4"}</p><p className="text-xs text-zinc-400">Categorías</p></div>
+                <div><p className="text-2xl font-black">{productos.length}</p><p className="text-xs text-zinc-400">Productos</p></div>
+                <div><p className="text-2xl font-black">{categorias.length}</p><p className="text-xs text-zinc-400">Categorías</p></div>
                 <div><p className="text-2xl font-black">100%</p><p className="text-xs text-zinc-400">Digital</p></div>
               </div>
             </div>
@@ -94,11 +113,20 @@ export function CatalogoPage() {
             {[
               { icon: Truck, title: "Compra informada", caption: "Productos con precios y stock visibles" },
               { icon: ShieldCheck, title: "Catálogo organizado", caption: "Información clara por categoría" },
-              { icon: Boxes, title: "Gestión en tiempo real", caption: "Datos publicados desde Django REST" }
+              { icon: Boxes, title: "Inventario actualizado", caption: "Datos consultados desde Django REST" }
             ].map(({icon: Icon, title, caption}) => <div key={title} className="flex items-center gap-3"><span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-violet-100 text-violet-700"><Icon className="size-5"/></span><div><p className="text-sm font-bold">{title}</p><p className="text-xs text-zinc-500">{caption}</p></div></div>)}
           </div>
         </section>
 
+        {!cargando && !error && ofertas.length > 0 && <section id="ofertas" className="mx-auto max-w-7xl scroll-mt-25 px-5 pt-12 lg:px-8">
+          <div className="mb-6 rounded-3xl bg-gradient-to-r from-violet-950 to-fuchsia-800 p-6 text-white sm:p-9">
+            <p className="text-xs font-bold uppercase tracking-widest text-violet-200">Promociones NOVA TECH</p>
+            <h2 className="mt-2 text-3xl font-black sm:text-4xl">Hasta {ofertas[0].descuento}% de descuento</h2>
+            <p className="mt-2 text-sm text-violet-100">Aprovecha nuestros precios especiales mientras haya stock.</p>
+            <Button className="mt-5 rounded-full bg-white text-violet-900 hover:bg-violet-100" onClick={() => {setSoloOfertas(true); setCategoriaActiva(null); setBusqueda(""); document.getElementById("catalogo")?.scrollIntoView({behavior:"smooth"})}}>Ver todas las ofertas</Button>
+          </div>
+          <ProductList productos={ofertas.slice(0, 3)}/>
+        </section>}
         <section id="catalogo" className="mx-auto max-w-7xl scroll-mt-25 px-5 py-16 lg:px-8 lg:py-22">
           <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
             <div><p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-violet-600">Nuestra selección</p><h2 className="text-4xl font-black tracking-[-0.06em] sm:text-5xl">Explora el catálogo<span className="text-violet-600">.</span></h2><p className="mt-3 text-sm text-zinc-500">Encuentra la tecnología ideal para ti.</p></div>
@@ -110,6 +138,7 @@ export function CatalogoPage() {
               <div className="relative md:w-58"><select aria-label="Ordenar productos" value={orden} onChange={(e) => setOrden(e.target.value)} className="h-11 w-full appearance-none rounded-2xl border border-zinc-200 bg-white px-4 pr-10 text-sm font-medium text-zinc-700"><option value="destacados">Destacados</option><option value="precio-asc">Precio: menor a mayor</option><option value="precio-desc">Precio: mayor a menor</option><option value="nombre">Nombre: A a Z</option></select><ChevronDown className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-zinc-400"/></div>
             </div>
             <CategoryFilter categorias={categorias} activa={categoriaActiva} alCambiar={setCategoriaActiva}/>
+            <div className="flex flex-wrap items-center justify-between gap-3"><label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={soloOfertas} onChange={e => setSoloOfertas(e.target.checked)} className="size-4 accent-violet-600"/> Solo ofertas disponibles</label><Button variant="outline" onClick={() => setReintento(n => n + 1)}>Actualizar catálogo e inventario</Button></div>
           </div>
           <div className="mb-5 flex items-center justify-between"><p className="text-sm text-zinc-500"><strong className="text-zinc-900">{visibles.length}</strong> productos encontrados</p><p className="hidden text-xs text-zinc-400 sm:block">Stock y precios en soles (PEN)</p></div>
           {cargando ? <div role="status" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{Array.from({length:6}).map((_,i)=><div key={i} className="space-y-3 rounded-3xl border border-zinc-200 p-4"><Skeleton className="aspect-[1.12] w-full rounded-2xl"/><Skeleton className="h-5 w-3/4"/><Skeleton className="h-4 w-full"/><Skeleton className="h-8 w-1/3"/></div>)}</div>
@@ -117,8 +146,12 @@ export function CatalogoPage() {
             : <ProductList productos={visibles}/>
           }
         </section>
+        <section id="recomendados" className="mx-auto max-w-7xl scroll-mt-25 px-5 pb-16 lg:px-8">
+          <div className="mb-6"><p className="text-xs font-bold uppercase tracking-widest text-violet-600">Selección inteligente</p><h2 className="mt-2 text-3xl font-black sm:text-4xl">Recomendados para ti</h2><p className="mt-2 text-sm text-zinc-500">{categoriaActiva === null ? "Productos disponibles priorizados por descuento." : "Priorizamos tu categoría seleccionada, las ofertas y el stock disponible."}</p></div>
+          {cargandoRecomendaciones ? <p role="status">Cargando recomendaciones...</p> : errorRecomendaciones ? <p role="alert" className="text-rose-700">No se pudieron cargar las recomendaciones. Actualiza el catálogo.</p> : <ProductList productos={recomendados}/>}
+        </section>
       </main>
-      <footer className="bg-zinc-950 py-11 text-zinc-300"><div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 px-5 md:flex-row md:items-center lg:px-8"><div><span className="text-xl font-black tracking-[-0.06em] text-white">NOVA<span className="text-violet-400">.</span>TECH</span><p className="mt-2 max-w-sm text-xs text-zinc-400">Laboratorio 13 · Desarrollo de Aplicaciones Empresariales · TECSUP</p></div><p className="text-xs text-zinc-400">Catálogo demostrativo académico · React + Django REST Framework</p></div></footer>
+      <footer className="bg-zinc-950 py-11 text-zinc-300"><div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 px-5 md:flex-row md:items-center lg:px-8"><div><span className="text-xl font-black tracking-[-0.06em] text-white">NOVA<span className="text-violet-400">.</span>TECH</span><p className="mt-2 max-w-sm text-xs text-zinc-400">Laboratorio 14 · Desarrollo de Aplicaciones Empresariales · TECSUP</p></div><p className="text-xs text-zinc-400">Catálogo demostrativo académico · React + Django REST Framework</p></div></footer>
     </div>
   )
 }

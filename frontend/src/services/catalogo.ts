@@ -13,3 +13,6 @@ export const obtenerCategorias = (signal?: AbortSignal) =>
 
 export const obtenerProductos = (signal?: AbortSignal) =>
   solicitar<Producto[]>("productos/", signal)
+
+export const obtenerRecomendaciones = (categoria: number | null, signal?: AbortSignal) =>
+  solicitar<Producto[]>(categoria === null ? "recomendaciones/" : `recomendaciones/?categoria=${categoria}`, signal)

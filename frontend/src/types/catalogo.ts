@@ -9,6 +9,8 @@ export interface Producto {
   nombre: string
   descripcion: string
   precio: string
+  descuento: number
+  precio_final: string
   imagen_url: string
   cantidad_disponible: number
   categoria: number
