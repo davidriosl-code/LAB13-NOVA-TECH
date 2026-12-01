@@ -1,7 +1,10 @@
 import type { Categoria, Producto } from "@/types/catalogo"
+import { getToken, SESSION_EXPIRED } from "@/services/auth"
 
 async function solicitar<T>(ruta: string, signal?: AbortSignal): Promise<T> {
-  const respuesta = await fetch(`/api/${ruta}`, { signal })
+  const token = getToken()
+  const respuesta = await fetch(`/api/${ruta}`, { signal, headers: token ? { Authorization: `Bearer ${token}` } : {} })
+  if (respuesta.status === 401 && !signal?.aborted && token === getToken()) window.dispatchEvent(new Event(SESSION_EXPIRED))
   if (!respuesta.ok) {
     throw new Error(`El servidor respondió con el código ${respuesta.status}`)
   }

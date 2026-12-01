@@ -151,7 +151,7 @@ export function CatalogoPage() {
           {cargandoRecomendaciones ? <p role="status">Cargando recomendaciones...</p> : errorRecomendaciones ? <p role="alert" className="text-rose-700">No se pudieron cargar las recomendaciones. Actualiza el catálogo.</p> : <ProductList productos={recomendados}/>}
         </section>
       </main>
-      <footer className="bg-zinc-950 py-11 text-zinc-300"><div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 px-5 md:flex-row md:items-center lg:px-8"><div><span className="text-xl font-black tracking-[-0.06em] text-white">NOVA<span className="text-violet-400">.</span>TECH</span><p className="mt-2 max-w-sm text-xs text-zinc-400">Laboratorio 14 · Desarrollo de Aplicaciones Empresariales · TECSUP</p></div><p className="text-xs text-zinc-400">Catálogo demostrativo académico · React + Django REST Framework</p></div></footer>
+      <footer className="bg-zinc-950 py-11 text-zinc-300"><div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 px-5 md:flex-row md:items-center lg:px-8"><div><span className="text-xl font-black tracking-[-0.06em] text-white">NOVA<span className="text-violet-400">.</span>TECH</span><p className="mt-2 max-w-sm text-xs text-zinc-400">Laboratorio 15 · Desarrollo de Aplicaciones Empresariales · TECSUP</p></div><p className="text-xs text-zinc-400">Catálogo demostrativo académico · React + Django REST Framework</p></div></footer>
     </div>
   )
 }
