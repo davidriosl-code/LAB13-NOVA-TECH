@@ -74,6 +74,4 @@ SIMPLE_JWT = {
 # Solo para reproducir el paso 9 de la guía en el laboratorio local.
 CORS_ALLOW_ALL_ORIGINS = os.getenv('LAB15_CORS_ALL', '0') == '1'
 CORS_ALLOWED_ORIGINS = [f'http://{host}:{port}' for host in ('localhost', '127.0.0.1') for port in (5173, 5174, 4173)]
-CORS_URLS_REGEX = r'^/api/.*
-
-
+CORS_URLS_REGEX = r'^/api/.*$'
